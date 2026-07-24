@@ -1,0 +1,26 @@
+# Android and Gradle build output
+.gradle/
+.kotlin/
+**/build/
+*.apk
+*.aab
+
+# Local IDE and machine configuration
+.idea/
+*.iml
+local.properties
+
+# Signing credentials (keep only the example template)
+keystore.properties
+*.keystore
+*.jks
+
+# Logs and crash diagnostics
+*.log
+crash-*.txt
+error-summary.txt
+/images/Screenshots/
+
+# OS-generated files
+.DS_Store
+Thumbs.db

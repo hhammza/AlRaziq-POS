@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Al Raziq POS - Admin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body style="background:var(--bg)">
+<div class="admin-wrap">
+  <div class="admin-head">
+    <h2>⚙ Admin Panel</h2>
+    <a href="index.html">← Back to POS</a>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="stock" onclick="showTab('stock')">Today's Stock</button>
+    <button class="tab" data-tab="report" onclick="showTab('report')">Daily Report</button>
+    <button class="tab" data-tab="settings" onclick="showTab('settings')">Settings</button>
+  </div>
+
+  <div id="panel-stock" class="tab-panel active">
+    <input id="stockSearch" class="search-admin" placeholder="Search product..." oninput="renderStockList()">
+    <p style="color:#777;font-size:13px;margin:0 0 10px">Leave blank for unlimited (not tracked today). Set a number to limit today's stock — it auto-reduces as items sell.</p>
+    <div id="stockList"></div>
+    <button class="btn danger" style="margin-top:14px" onclick="clearAllStock()">Clear All Stock Limits</button>
+  </div>
+
+  <div id="panel-report" class="tab-panel">
+    <table class="report-table">
+      <thead><tr><th>Item</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
+      <tbody id="reportBody"></tbody>
+    </table>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn" onclick="printDailyReport()">🖨 Print Daily Report</button>
+      <button class="btn danger" onclick="startNewDay()">Start New Day</button>
+    </div>
+  </div>
+
+  <div id="panel-settings" class="tab-panel">
+    <div class="form-group"><label>Restaurant Name</label><input id="setName"></div>
+    <div class="form-group"><label>Phone</label><input id="setPhone"></div>
+    <div class="form-group"><label>Address</label><input id="setAddress"></div>
+    <div class="form-group"><label>Tax / GST %</label><input id="setGst" type="number"></div>
+    <button class="btn" onclick="saveSettingsForm()">Save Settings</button>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

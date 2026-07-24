@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Al Raziq POS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="homeScreen" class="home-screen" aria-label="Al Raziq home">
+  <div class="home-shell">
+    <div class="home-brand">
+      <div class="home-logo">AR</div>
+      <div>
+        <h1>Al Raziq POS</h1>
+        <p>Choose where you want to go</p>
+      </div>
+    </div>
+    <div class="home-options">
+      <button class="home-option home-option-pos" onclick="enterPos()">
+        <span class="home-option-icon">POS</span>
+        <span class="home-option-copy">
+          <strong>Ordering System</strong>
+          <small>Take orders, manage the cart and generate bills</small>
+        </span>
+        <span class="home-arrow">›</span>
+      </button>
+      <a class="home-option" href="admin.html?tab=report">
+        <span class="home-option-icon">Rs</span>
+        <span class="home-option-copy">
+          <strong>Daily Report</strong>
+          <small id="homeTodayTotal">View today's sales total and report</small>
+        </span>
+        <span class="home-arrow">›</span>
+      </a>
+      <a class="home-option" href="admin.html?tab=settings">
+        <span class="home-option-icon">⚙</span>
+        <span class="home-option-copy">
+          <strong>Settings</strong>
+          <small>Restaurant details, tax and administration</small>
+        </span>
+        <span class="home-arrow">›</span>
+      </a>
+      <a class="home-option" href="admin.html?tab=stock">
+        <span class="home-option-icon">#</span>
+        <span class="home-option-copy">
+          <strong>Today's Stock</strong>
+          <small>Set and review today's available product quantities</small>
+        </span>
+        <span class="home-arrow">›</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="app">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="logo">AR</div>
+      <div><h1>Al Raziq POS</h1><small>Restaurant billing</small></div>
+    </div>
+    <div class="side-title">Menu Categories</div>
+    <div id="categories" class="categories"></div>
+    <button class="admin-link home-link" onclick="openHomeScreen()">⌂ Home</button>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div><h2 id="sectionTitle">All Products</h2><small>Select items to add them to the order</small></div>
+      </div>
+      <div id="pendingBillNotice" hidden><button class="pending-bill-btn" onclick="openPendingBill()">Pending bill — Retry print</button></div>
+      <input id="search" class="search" placeholder="Search menu items..." oninput="renderProducts()">
+    </div>
+    <div id="productGrid" class="grid"></div>
+  </main>
+
+  <aside id="cartPanel" class="cart">
+    <div class="cart-head">
+      <div><h2>Current Order</h2><div class="order-no" id="orderNo"></div></div>
+      <button class="close" onclick="toggleCart(false)">✕</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="bill">
+      <div class="field-row">
+        <select id="orderType" class="field" onchange="saveOrderDraft()"><option>Dine In</option><option>Takeaway</option><option>Delivery</option></select>
+        <select id="payment" class="field" onchange="saveOrderDraft()"><option>Cash</option><option>Card</option><option>JazzCash</option><option>EasyPaisa</option></select>
+      </div>
+      <div class="field-row">
+        <input id="tax" class="field" type="number" min="0" step="0.1" value="0" placeholder="Tax %" oninput="saveOrderDraft();renderCart()">
+        <input id="discount" class="field" type="number" min="0" step="1" value="0" placeholder="Discount Rs." oninput="saveOrderDraft();renderCart()">
+      </div>
+      <div class="sum-row"><span>Subtotal</span><strong id="subtotal">Rs. 0</strong></div>
+      <div class="sum-row"><span>Tax</span><strong id="taxAmount">Rs. 0</strong></div>
+      <div class="sum-row"><span>Discount</span><strong id="discountAmount">Rs. 0</strong></div>
+      <div class="sum-row total"><span>Total</span><span id="grandTotal">Rs. 0</span></div>
+      <button class="checkout" onclick="generateBill()">Generate Bill</button>
+      <button class="checkout secondary" onclick="clearOrder()">Clear Order</button>
+    </div>
+  </aside>
+</div>
+
+<button class="mobile-cart-btn" onclick="toggleCart(true)">Cart · <span id="mobileCount">0</span> items · <span id="mobileTotal">Rs. 0</span></button>
+
+<div id="sizeModal" class="modal"><div class="modal-box"><button class="close" onclick="closeSizeModal()">✕</button><h3 id="sizeTitle">Choose size</h3><div id="sizeOptions" class="size-options"></div></div></div>
+
+<div id="receiptModal" class="modal">
+  <div class="modal-box">
+    <button class="close" onclick="closeReceipt()">✕</button>
+    <h3>Bill Generated</h3>
+    <div id="receiptPreview" class="receipt-preview"></div>
+    <div class="receipt-actions">
+      <div id="printStatus" class="print-status" role="status">Preparing bill...</div>
+      <button id="printBtn" class="print-btn" onclick="printReceipt()">Retry Print</button>
+      <button class="done-btn" onclick="doneReceipt()">Done</button>
+      <button class="done-btn" onclick="cancelPendingBill()">Cancel Bill</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="printArea"></div>
+
+<script src="data.js"></script>
+<script src="deals.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
