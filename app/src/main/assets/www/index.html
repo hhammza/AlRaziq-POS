@@ -83,8 +83,8 @@
     <div id="cartItems" class="cart-items"></div>
     <div class="bill">
       <div class="field-row">
-        <select id="orderType" class="field" onchange="saveOrderDraft()"><option>Dine In</option><option>Takeaway</option><option>Delivery</option></select>
         <select id="payment" class="field" onchange="saveOrderDraft()"><option>Cash</option><option>Card</option><option>JazzCash</option><option>EasyPaisa</option></select>
+        <label class="delivery-option"><input id="delivery" type="checkbox" onchange="saveOrderDraft();renderCart()"> Delivery (+ Rs. 50)</label>
       </div>
       <div class="field-row">
         <input id="tax" class="field" type="number" min="0" step="0.1" value="0" placeholder="Tax %" oninput="saveOrderDraft();renderCart()">
@@ -93,6 +93,7 @@
       <div class="sum-row"><span>Subtotal</span><strong id="subtotal">Rs. 0</strong></div>
       <div class="sum-row"><span>Tax</span><strong id="taxAmount">Rs. 0</strong></div>
       <div class="sum-row"><span>Discount</span><strong id="discountAmount">Rs. 0</strong></div>
+      <div class="sum-row"><span>Delivery</span><strong id="deliveryAmount">Rs. 0</strong></div>
       <div class="sum-row total"><span>Total</span><span id="grandTotal">Rs. 0</span></div>
       <button class="checkout" onclick="generateBill()">Generate Bill</button>
       <button class="checkout secondary" onclick="clearOrder()">Clear Order</button>

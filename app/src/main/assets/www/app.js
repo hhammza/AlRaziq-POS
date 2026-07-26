@@ -42,22 +42,16 @@ function renderProducts(){
  document.getElementById("productGrid").innerHTML=list.length?list.map(p=>{
    const price=p.sizes?("From "+money(Math.min(...Object.values(p.sizes)))):money(p.price);
    const rem=remainingStock(p.id);
-   const left = rem===null ? null : Math.max(0, rem - cartQtyForProduct(p.id));
-   const soldOut = rem!==null && left<=0;
-   const badge = rem!==null ? `<div class="stock-badge ${soldOut?'out':''}">${soldOut?'Sold Out':left+' left'}</div>` : '';
-   return `<article class="card ${p.category==="Deals"?"deal-card":""}">
+   const left=rem===null?null:Math.max(0,rem-cartQtyForProduct(p.id));
+   const soldOut=rem!==null&&left<=0;
+   const badge=rem!==null?`<div class="stock-badge ${soldOut?'out':''}">${soldOut?'Sold Out':left+' left'}</div>`:'';
+   const click=soldOut?'':` onclick='selectProduct(${JSON.stringify(p.id)})'`;
+   return `<article class="card ${p.category==="Deals"?"deal-card":""}"${click}>
       <div class="food-image"><img src="${CATEGORY_IMAGES[p.category]}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async"></div>
-      <div class="card-body">
-        <h3>${escapeHtml(p.name)}</h3>
-        <div class="desc ${p.category==="Deals"?"deal-details":""}">${escapeHtml(p.description||p.category)}</div>
-        ${badge}
-        <div class="price">${price}</div>
-        <button class="add" ${soldOut?'disabled':''} onclick='selectProduct(${JSON.stringify(p.id)})'>${soldOut?'Sold Out':'+ Add to order'}</button>
-      </div>
+      <div class="card-body"><h3>${escapeHtml(p.name)}</h3><div class="desc ${p.category==="Deals"?"deal-details":""}">${escapeHtml(p.description||p.category)}</div>${badge}<div class="price">${price}</div></div>
    </article>`;
  }).join(""):`<div class="empty">No products found.</div>`;
-}
-function selectProduct(id){
+}function selectProduct(id){
  const p=PRODUCTS.find(x=>x.id===id);
  if(p.sizes){
    selectedPizza=p;
@@ -95,11 +89,11 @@ function calc(){
  const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
  const taxRate=Math.max(0,Number(document.getElementById("tax").value)||0);
  const discount=Math.max(0,Number(document.getElementById("discount").value)||0);
+ const deliveryFee=document.getElementById("delivery").checked?50:0;
  const tax=subtotal*taxRate/100;
- const total=Math.max(0,subtotal+tax-discount);
- return{subtotal,tax,discount,total,taxRate}
-}
-function renderCart(){
+ const total=Math.max(0,subtotal+tax+deliveryFee-discount);
+ return{subtotal,tax,discount,deliveryFee,total,taxRate}
+}function renderCart(){
  document.getElementById("orderNo").textContent="Order "+orderNumber;
  const el=document.getElementById("cartItems");
  el.innerHTML=cart.length?cart.map(i=>`<div class="item"><div class="item-top"><div><div class="item-name">${escapeHtml(i.name)}</div>${i.details?`<div class="item-details">${escapeHtml(i.details)}</div>`:''}<div class="item-sub">${money(i.price)} each</div></div><div class="item-price">${money(i.price*i.qty)}</div></div><div class="qty"><button onclick='changeQty(${JSON.stringify(i.key)},-1)'>−</button><strong>${i.qty}</strong><button onclick='changeQty(${JSON.stringify(i.key)},1)'>+</button><button class="remove" onclick='removeItem(${JSON.stringify(i.key)})'>Remove</button></div></div>`).join(""):`<div class="empty"><div style="font-size:35px">🧾</div><p>No items added yet.</p><small>Select products from the menu.</small></div>`;
@@ -107,11 +101,11 @@ function renderCart(){
  document.getElementById("subtotal").textContent=money(c.subtotal);
  document.getElementById("taxAmount").textContent=money(c.tax);
  document.getElementById("discountAmount").textContent="- "+money(c.discount);
+ document.getElementById("deliveryAmount").textContent=money(c.deliveryFee);
  document.getElementById("grandTotal").textContent=money(c.total);
  document.getElementById("mobileCount").textContent=cart.reduce((s,i)=>s+i.qty,0);
  document.getElementById("mobileTotal").textContent=money(c.total);
-}
-function toggleCart(open){document.getElementById("cartPanel").classList.toggle("open",open)}
+}function toggleCart(open){document.getElementById("cartPanel").classList.toggle("open",open)}
 function toggleSidebar(open){document.getElementById("sidebar").classList.toggle("open",open)}
 function renderHomeSummary(){
  const total=Object.values(getSales()).reduce((sum,row)=>sum+(Number(row.revenue)||0),0);
@@ -126,33 +120,29 @@ function openHomeScreen(){
 
 function clearOrder(){
  if(currentReceipt){toast("Finish or cancel the pending bill first");return}
- cart=[];
- orderNumber=makeOrderNo();
+ cart=[]; orderNumber=makeOrderNo();
  document.getElementById("tax").value=0;
  document.getElementById("discount").value=0;
+ document.getElementById("delivery").checked=false;
  clearOrderDraft();renderCart();renderProducts();
  toast("Order cleared");
-}
-
-function buildReceiptData(){
+}function buildReceiptData(){
  const c=calc(), now=new Date(), st=getSettings();
  return {restaurantName:st.name,address:st.address,phone:st.phone,orderNumber,date:now.toLocaleString(),
-  orderType:document.getElementById("orderType").value,payment:document.getElementById("payment").value,
-  subtotal:c.subtotal,tax:c.tax,taxRate:c.taxRate,discount:c.discount,total:c.total,
-  items:cart.map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,total:i.qty*i.price}))};
-}
-function buildReceiptHtml(r){
- const rows=r.items.map(i=>`<tr><td>${escapeHtml(i.name)}<br>${i.qty} × ${money(i.price)}</td><td>${money(i.total)}</td></tr>`).join("");
+  orderType:c.deliveryFee?"Delivery":"Dine In",payment:document.getElementById("payment").value,
+  subtotal:c.subtotal,tax:c.tax,taxRate:c.taxRate,discount:c.discount,delivery:c.deliveryFee,total:c.total,
+  items:cart.map(i=>({pid:i.pid,name:i.name,details:i.details||"",qty:i.qty,price:i.price,total:i.qty*i.price}))};
+}function buildReceiptHtml(r){
+ const rows=r.items.map(i=>`<tr><td>${escapeHtml(i.name)}${i.details?`<br><small>${escapeHtml(i.details)}</small>`:''}<br>${i.qty} × ${money(i.price)}</td><td>${money(i.total)}</td></tr>`).join("");
  return `<h2>${escapeHtml(r.restaurantName)}</h2>
   ${r.address?`<div class="center">${escapeHtml(r.address)}</div>`:''}${r.phone?`<div class="center">${escapeHtml(r.phone)}</div>`:''}
   <div class="dash"></div><div>Bill: ${escapeHtml(r.orderNumber)}</div><div>Date: ${escapeHtml(r.date)}</div>
   <div>Type: ${escapeHtml(r.orderType)}</div><div>Payment: ${escapeHtml(r.payment)}</div><div class="dash"></div>
   <table>${rows}</table><div class="dash"></div><table>
    <tr><td>Subtotal</td><td>${money(r.subtotal)}</td></tr><tr><td>Tax (${r.taxRate}%)</td><td>${money(r.tax)}</td></tr>
-   <tr><td>Discount</td><td>-${money(r.discount)}</td></tr><tr style="font-size:14px;font-weight:bold"><td>TOTAL</td><td>${money(r.total)}</td></tr>
+   <tr><td>Discount</td><td>-${money(r.discount)}</td></tr>${r.delivery?`<tr><td>Delivery</td><td>${money(r.delivery)}</td></tr>`:''}<tr style="font-size:14px;font-weight:bold"><td>TOTAL</td><td>${money(r.total)}</td></tr>
   </table><div class="dash"></div><div class="center">Thank you — visit again!</div>`;
-}
-function generateBill(){
+}function generateBill(){
  if(currentReceipt){openPendingBill();return}
  if(!cart.length){toast("Please add at least one item");return}
  currentReceipt=buildReceiptData();
@@ -194,21 +184,20 @@ function openPendingBill(){
 }function cancelPendingBill(){
  if(!currentReceipt || !confirm("Cancel this unprinted bill? No stock or sales will be changed."))return;
  clearPendingBill(); currentReceipt=null; cart=[]; orderNumber=makeOrderNo();
- document.getElementById("tax").value=0; document.getElementById("discount").value=0;
+ document.getElementById("tax").value=0; document.getElementById("discount").value=0; document.getElementById("delivery").checked=false;
  releasePrinter(); clearOrderDraft(); updatePendingBillNotice(); document.getElementById("receiptModal").classList.remove("show"); renderCart(); renderProducts();
  toast("Unprinted bill cancelled");
 }
 function updatePendingBillNotice(){document.getElementById("pendingBillNotice").hidden=!getPendingBill()}
 function saveOrderDraft(){
  setOrderDraft({cart,orderNumber,tax:document.getElementById("tax").value,discount:document.getElementById("discount").value,
-  orderType:document.getElementById("orderType").value,payment:document.getElementById("payment").value});
-}
-function completePrintedBill(){
+  payment:document.getElementById("payment").value,delivery:document.getElementById("delivery").checked});
+}function completePrintedBill(){
  if(!currentReceipt || !finalizePrintedReceipt(currentReceipt)){
   setPrintStatus("Stock changed before this bill printed. Review stock, then retry.","error");return;
  }
  clearPendingBill(); currentReceipt=null; printWasRequested=false; setDoneEnabled(false); cart=[]; orderNumber=makeOrderNo();
- document.getElementById("tax").value=0; document.getElementById("discount").value=0;
+ document.getElementById("tax").value=0; document.getElementById("discount").value=0; document.getElementById("delivery").checked=false;
  clearOrderDraft(); updatePendingBillNotice(); renderCart(); renderProducts();
 }function setPrintStatus(message,kind){
  const el=document.getElementById("printStatus"),btn=document.getElementById("printBtn");
@@ -236,7 +225,7 @@ const draft=getOrderDraft();
 if(draft){
  cart=Array.isArray(draft.cart)?draft.cart:[]; orderNumber=draft.orderNumber||orderNumber;
  document.getElementById("tax").value=draft.tax||0; document.getElementById("discount").value=draft.discount||0;
- document.getElementById("orderType").value=draft.orderType||"Dine In"; document.getElementById("payment").value=draft.payment||"Cash";
+ document.getElementById("payment").value=draft.payment||"Cash"; document.getElementById("delivery").checked=!!draft.delivery;
 }
 currentReceipt=getPendingBill();
 renderHomeSummary();

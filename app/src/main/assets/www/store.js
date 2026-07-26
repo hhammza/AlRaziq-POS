@@ -54,9 +54,17 @@ function finalizePrintedReceipt(receipt){
   const stock=getStock(), sales=getSales();
   for(const item of receipt.items){
     if(stock[item.pid]!==undefined) stock[item.pid]-=item.qty;
-    if(!sales[item.pid]) sales[item.pid]={name:item.name,qty:0,revenue:0};
+    const displayName=item.details?`${item.name}: ${item.details}`:item.name;
+    if(!sales[item.pid]) sales[item.pid]={name:displayName,qty:0,revenue:0};
+    sales[item.pid].name=displayName;
     sales[item.pid].qty+=item.qty;
     sales[item.pid].revenue+=item.total;
+  }
+  if(receipt.delivery){
+    const deliveryId='delivery-fee';
+    if(!sales[deliveryId]) sales[deliveryId]={name:'Delivery Charges',qty:0,revenue:0};
+    sales[deliveryId].qty+=1;
+    sales[deliveryId].revenue+=Number(receipt.delivery)||0;
   }
   setStock(stock); setSales(sales);
   return true;
