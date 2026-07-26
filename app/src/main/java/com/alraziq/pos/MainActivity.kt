@@ -268,5 +268,6 @@ private fun completionCallback() = object : InnerResultCallback() {
         line(twoColumns("TOTAL", money(receipt.optDouble("total"))))
         divider()
         line("Thank you - visit again!")
+        line("Developers contact: 0312-6418937")
     }
 }

@@ -110,10 +110,9 @@
     <h3>Bill Generated</h3>
     <div id="receiptPreview" class="receipt-preview"></div>
     <div class="receipt-actions">
-      <div id="printStatus" class="print-status" role="status">Preparing bill...</div>
-      <button id="printBtn" class="print-btn" onclick="printReceipt()">Retry Print</button>
-      <button class="done-btn" onclick="doneReceipt()">Done</button>
-      <button class="done-btn" onclick="cancelPendingBill()">Cancel Bill</button>
+      <div id="printStatus" class="print-status" role="status">Review the bill, then press Print Bill.</div>
+      <button id="printBtn" class="print-btn" onclick="printReceipt()">Print Bill</button>
+      <button id="doneBtn" class="done-btn" onclick="doneReceipt()" disabled>Done</button>
     </div>
   </div>
 </div>

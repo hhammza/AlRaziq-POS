@@ -15,6 +15,7 @@ let cart = [];
 let selectedPizza = null;
 let orderNumber = makeOrderNo();
 let currentReceipt = null;
+let printWasRequested = false;
 
 function makeOrderNo(){return "AR-" + new Date().toISOString().slice(2,10).replaceAll("-","") + "-" + String(Math.floor(Math.random()*900)+100)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
@@ -156,21 +157,25 @@ function generateBill(){
  if(!cart.length){toast("Please add at least one item");return}
  currentReceipt=buildReceiptData();
  if(!canFulfillReceipt(currentReceipt)){currentReceipt=null;toast("An item no longer has enough stock");return}
- setPendingBill(currentReceipt); saveOrderDraft(); updatePendingBillNotice();
+ printWasRequested=false; setDoneEnabled(false);
  document.getElementById("receiptPreview").innerHTML=buildReceiptHtml(currentReceipt);
-  document.getElementById("receiptModal").classList.add("show");printReceipt();
-}
-function doneReceipt(){
+ document.getElementById("receiptModal").classList.add("show");
+ setPrintStatus("Review the bill, then press Print Bill.","");
+}function doneReceipt(){
+ if(!printWasRequested){toast("Press Print Bill before completing this receipt.");return}
  releasePrinter();
  if(currentReceipt){
   completePrintedBill();
   toast("Receipt completed.");
  }
  document.getElementById("receiptModal").classList.remove("show");
-}
-// The close control only hides the preview. It does not alter the order,
+}// The close control only hides the preview. It does not alter the order,
 // pending receipt, inventory, sales, or printer state.
-function closeReceipt(){document.getElementById("receiptModal").classList.remove("show")}
+function closeReceipt(){
+ document.getElementById("receiptModal").classList.remove("show");
+ if(!printWasRequested){currentReceipt=null; setDoneEnabled(false)}
+}
+function setDoneEnabled(enabled){document.getElementById("doneBtn").disabled=!enabled}
 function releasePrinter(){
  if(window.SunmiPrinter&&window.SunmiPrinter.done){
   const status=window.SunmiPrinter.done();
@@ -182,11 +187,11 @@ function releasePrinter(){
 function openPendingBill(){
  currentReceipt=getPendingBill();
  if(!currentReceipt){updatePendingBillNotice();return}
+ printWasRequested=true; setDoneEnabled(true);
  document.getElementById("receiptPreview").innerHTML=buildReceiptHtml(currentReceipt);
  document.getElementById("receiptModal").classList.add("show");
- setPrintStatus("This bill has not printed. Retry when the printer is ready.","error");
-}
-function cancelPendingBill(){
+ setPrintStatus("This bill is pending. Retry printing or press Done only after it prints.","error");
+}function cancelPendingBill(){
  if(!currentReceipt || !confirm("Cancel this unprinted bill? No stock or sales will be changed."))return;
  clearPendingBill(); currentReceipt=null; cart=[]; orderNumber=makeOrderNo();
  document.getElementById("tax").value=0; document.getElementById("discount").value=0;
@@ -202,22 +207,25 @@ function completePrintedBill(){
  if(!currentReceipt || !finalizePrintedReceipt(currentReceipt)){
   setPrintStatus("Stock changed before this bill printed. Review stock, then retry.","error");return;
  }
- clearPendingBill(); currentReceipt=null; cart=[]; orderNumber=makeOrderNo();
+ clearPendingBill(); currentReceipt=null; printWasRequested=false; setDoneEnabled(false); cart=[]; orderNumber=makeOrderNo();
  document.getElementById("tax").value=0; document.getElementById("discount").value=0;
  clearOrderDraft(); updatePendingBillNotice(); renderCart(); renderProducts();
-}
-function setPrintStatus(message,kind){
+}function setPrintStatus(message,kind){
  const el=document.getElementById("printStatus"),btn=document.getElementById("printBtn");
- el.textContent=message;el.className="print-status "+(kind||"");btn.disabled=kind==="printing";btn.textContent=kind==="printing"?"Printing...":"Retry Print";
+ el.textContent=message;el.className="print-status "+(kind||"");
+ btn.disabled=kind==="printing";
+ btn.textContent=kind==="printing"?"Printing...":kind===""?"Print Bill":"Retry Print";
 }
 function printReceipt(){
  if(!currentReceipt)return;
+ if(!printWasRequested){
+  printWasRequested=true; setPendingBill(currentReceipt); saveOrderDraft(); updatePendingBillNotice(); setDoneEnabled(true);
+ }
  if(window.SunmiPrinter&&window.SunmiPrinter.print){setPrintStatus("Sending bill to SUNMI printer...","printing");window.SunmiPrinter.print(JSON.stringify(currentReceipt))}
- else {document.getElementById('printArea').innerHTML=buildReceiptHtml(currentReceipt);window.print();completePrintedBill();setPrintStatus("Sent to browser printer.","success")}
-}
-window.addEventListener("sunmi-print-result",event=>{
+ else {document.getElementById('printArea').innerHTML=buildReceiptHtml(currentReceipt);window.print();setPrintStatus("Print sent. Press Done after the slip prints.","success")}
+}window.addEventListener("sunmi-print-result",event=>{
  const result=event.detail||{};
- if(result.success){completePrintedBill();setPrintStatus(result.message||"Bill printed successfully.","success")}
+ if(result.success) setPrintStatus((result.message||"Bill printed successfully.")+" Press Done to complete the sale.","success");
  else setPrintStatus(result.message||"Print failed. Check paper and retry.","error");
 });
 function toast(msg){

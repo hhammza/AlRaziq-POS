@@ -55,7 +55,7 @@ button,input,select{font:inherit}
 .total{font-size:20px;font-weight:900;border-top:1px dashed #aaa;margin-top:7px;padding-top:10px}
 .checkout{width:100%;padding:13px;border:0;border-radius:12px;background:#111;color:var(--yellow);font-weight:900;cursor:pointer;margin-top:10px}
 .secondary{background:#eee;color:#111;margin-top:7px}
-.mobile-cart-btn{display:none;position:fixed;right:14px;bottom:14px;background:#111;color:var(--yellow);border:0;border-radius:16px;padding:14px 18px;font-weight:900;z-index:25;box-shadow:0 8px 24px #0005}
+.mobile-cart-btn{display:none;position:fixed;right:14px;bottom:30px;background:#111;color:var(--yellow);border:0;border-radius:16px;padding:14px 18px;font-weight:900;z-index:25;box-shadow:0 8px 24px #0005}
 .mobile-menu-btn{display:none}
 
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
