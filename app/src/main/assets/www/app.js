@@ -47,7 +47,7 @@ function renderProducts(){
    const badge=rem!==null?`<div class="stock-badge ${soldOut?'out':''}">${soldOut?'Sold Out':left+' left'}</div>`:'';
    const click=soldOut?'':` onclick='selectProduct(${JSON.stringify(p.id)})'`;
    return `<article class="card ${p.category==="Deals"?"deal-card":""}"${click}>
-      <div class="food-image"><img src="${CATEGORY_IMAGES[p.category]}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async"></div>
+      <div class="food-image"><img src="${p.image||CATEGORY_IMAGES[p.category]}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async"></div>
       <div class="card-body"><h3>${escapeHtml(p.name)}</h3><div class="desc ${p.category==="Deals"?"deal-details":""}">${escapeHtml(p.description||p.category)}</div>${badge}<div class="price">${price}</div></div>
    </article>`;
  }).join(""):`<div class="empty">No products found.</div>`;
