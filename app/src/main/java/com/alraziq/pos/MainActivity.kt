@@ -4,14 +4,18 @@ import android.annotation.SuppressLint
 import com.sunmi.peripheral.printer.InnerResultCallback
 import android.os.Build
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.ValueCallback
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.sunmi.peripheral.printer.InnerPrinterCallback
 import com.sunmi.peripheral.printer.InnerPrinterManager
@@ -24,6 +28,15 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var printer: SunmiReceiptPrinter
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uris = if (result.resultCode == RESULT_OK) {
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            } else null
+            fileChooserCallback?.onReceiveValue(uris)
+            fileChooserCallback = null
+        }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +51,28 @@ class MainActivity : AppCompatActivity() {
             settings.allowFileAccess = true
             settings.allowContentAccess = false
             settings.setSupportZoom(false)
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>,
+                    fileChooserParams: FileChooserParams
+                ): Boolean {
+                    fileChooserCallback?.onReceiveValue(null)
+                    fileChooserCallback = filePathCallback
+                    return try {
+                        val intent = fileChooserParams.createIntent().apply {
+                            type = "image/*"
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                        }
+                        fileChooserLauncher.launch(intent)
+                        true
+                    } catch (error: Exception) {
+                        fileChooserCallback = null
+                        filePathCallback.onReceiveValue(null)
+                        false
+                    }
+                }
+            }
             webViewClient = WebViewClient()
             addJavascriptInterface(PrinterBridge(printer), "SunmiPrinter")
             loadUrl("file:///android_asset/www/index.html")
@@ -278,6 +312,6 @@ private fun completionCallback() = object : InnerResultCallback() {
         line(twoColumns("TOTAL", money(receipt.optDouble("total"))))
         divider()
         line("Thank you - visit again!")
-        line("Developers contact:  0312-6418937")
+        line("Developed By:             Loopdevelopers.com")
     }
 }

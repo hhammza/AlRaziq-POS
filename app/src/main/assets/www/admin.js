@@ -5,6 +5,7 @@ function showTab(name){
   if(name==='stock') renderStockList();
   if(name==='report') renderReport();
   if(name==='settings') loadSettingsForm();
+  if(name==='catalog') renderCatalogList();
 }
 
 // ---------- STOCK TAB ----------
@@ -154,6 +155,101 @@ function saveSettingsForm(){
   alert('Settings saved.');
 }
 
+// ---------- PRODUCTS & DEALS ----------
+let editorPhoto='';
+function catalogPrice(p){
+  return p.sizes?Object.entries(p.sizes).map(([name,price])=>`${name}: ${money(price)}`).join(' / '):money(p.price);
+}
+function renderCatalogList(){
+  const input=document.getElementById('catalogSearch'); if(!input)return;
+  const q=input.value.trim().toLowerCase();
+  const list=PRODUCTS
+    .filter(p=>!q||[p.name,p.category,p.description].some(v=>String(v||'').toLowerCase().includes(q)))
+    .sort((a,b)=>{
+      const addedOrder=p=>Number(p.createdAt)||(String(p.id).startsWith('custom-')?1:0);
+      return addedOrder(b)-addedOrder(a);
+    });
+  document.getElementById('catalogList').innerHTML=list.length?list.map(p=>`
+    <article class="catalog-row"><img src="${p.image||'images/items/deal-pic.jpeg'}" alt="">
+      <div class="catalog-copy"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.category)}</span><small>${escapeHtml(p.description||'No description')}</small><b>${escapeHtml(catalogPrice(p))}</b></div>
+      <div class="catalog-actions"><button onclick='openProductEditor(${JSON.stringify(p.id)})'>Edit</button><button class="delete-product" onclick='deleteProduct(${JSON.stringify(p.id)})'>Delete</button></div>
+    </article>`).join(''):'<div class="empty">No matching products or deals.</div>';
+}
+function refreshCategoryChoices(){
+  const names=[...new Set(PRODUCTS.map(p=>p.category).filter(Boolean))];
+  document.getElementById('categoryChoices').innerHTML=names.map(c=>`<option value="${escapeHtml(c)}">`).join('');
+}
+function openProductEditor(id){
+  const p=id?PRODUCTS.find(item=>item.id===id):null;
+  document.getElementById('productForm').reset();
+  document.getElementById('editProductId').value=p?p.id:'';
+  document.getElementById('productEditorTitle').textContent=p?'Edit Product / Deal':'Add Product / Deal';
+  document.getElementById('editType').value=p&&p.category==='Deals'?'deal':'product';
+  document.getElementById('editName').value=p?p.name:'';
+  document.getElementById('editCategory').value=p?p.category:'';
+  document.getElementById('editDescription').value=p?(p.description||''):'';
+  document.getElementById('editPrice').value=p&&!p.sizes?p.price:'';
+  document.getElementById('editHasSizes').checked=!!(p&&p.sizes);
+  document.getElementById('sizeRows').innerHTML='';
+  Object.entries((p&&p.sizes)||{}).forEach(([name,price])=>addSizeRow(name,price));
+  editorPhoto=p?(p.image||''):'';
+  showEditorPhoto(editorPhoto); refreshCategoryChoices(); handleTypeChange(); toggleSizePricing();
+  document.getElementById('productEditorModal').classList.add('show');
+}
+function closeProductEditor(){document.getElementById('productEditorModal').classList.remove('show')}
+function handleTypeChange(){
+  const deal=document.getElementById('editType').value==='deal';
+  if(deal){document.getElementById('editCategory').value='Deals';document.getElementById('editHasSizes').checked=false}
+  document.getElementById('editCategory').readOnly=deal;
+  document.getElementById('editHasSizes').disabled=deal; toggleSizePricing();
+}
+function toggleSizePricing(){
+  const sized=document.getElementById('editHasSizes').checked;
+  document.getElementById('sizesGroup').hidden=!sized;document.getElementById('singlePriceGroup').hidden=sized;
+  document.getElementById('editPrice').required=!sized;
+  if(sized&&!document.querySelector('#sizeRows .size-row'))addSizeRow();
+}
+function addSizeRow(name='',price=''){
+  const row=document.createElement('div');row.className='size-row';
+  row.innerHTML=`<input class="size-name" placeholder="Size name" value="${escapeHtml(name)}" maxlength="30" required><input class="size-price" type="number" min="0" step="1" placeholder="Price" value="${price}" required><button type="button" onclick="this.parentElement.remove()">&times;</button>`;
+  document.getElementById('sizeRows').appendChild(row);
+}
+function showEditorPhoto(src){
+  const img=document.getElementById('editPhotoPreview'),placeholder=document.getElementById('photoPlaceholder');
+  img.src=src||'';img.style.display=src?'block':'none';placeholder.style.display=src?'none':'block';
+}
+function previewProductPhoto(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')){alert('Please choose an image file.');input.value='';return}
+  const reader=new FileReader();reader.onload=()=>compressPhoto(reader.result).then(src=>{editorPhoto=src;showEditorPhoto(src)});reader.readAsDataURL(file);
+}
+function compressPhoto(src){
+  return new Promise(resolve=>{const img=new Image();img.onload=()=>{const max=700,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.78))};
+    img.onerror=()=>resolve(src);img.src=src});
+}
+function makeProductId(){return 'custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
+function saveProduct(event){
+  event.preventDefault();
+  const oldId=document.getElementById('editProductId').value,sized=document.getElementById('editHasSizes').checked;
+  if(!editorPhoto){alert('Please choose a product photo.');return}
+  let sizes;if(sized){sizes={};document.querySelectorAll('#sizeRows .size-row').forEach(row=>{const name=row.querySelector('.size-name').value.trim(),price=Number(row.querySelector('.size-price').value);if(name)sizes[name]=price});if(!Object.keys(sizes).length){alert('Add at least one size and price.');return}}
+  const previous=oldId?getCatalog().find(p=>p.id===oldId):null;
+  const item={id:oldId||makeProductId(),image:editorPhoto,category:document.getElementById('editCategory').value.trim(),name:document.getElementById('editName').value.trim(),description:document.getElementById('editDescription').value.trim(),createdAt:previous&&previous.createdAt?previous.createdAt:Date.now()};
+  if(sized)item.sizes=sizes;else item.price=Number(document.getElementById('editPrice').value);
+  const catalog=getCatalog(),index=catalog.findIndex(p=>p.id===item.id);if(index>=0)catalog[index]=item;else catalog.push(item);
+  try{setCatalog(catalog)}catch(error){alert('The photo could not be saved. Choose a smaller photo and try again.');return}
+  closeProductEditor();renderCatalogList();alert(index>=0?'Changes saved.':'Product added.');
+}
+function deleteProduct(id){
+  const item=PRODUCTS.find(p=>p.id===id);
+  if(!item||!confirm(`Delete "${item.name}" from the ordering system? Past sales reports will remain unchanged.`))return;
+  setCatalog(getCatalog().filter(p=>p.id!==id));
+  const stock=getStock();delete stock[id];setStock(stock);
+  const draft=getOrderDraft();if(draft&&Array.isArray(draft.cart)){draft.cart=draft.cart.filter(i=>i.pid!==id);setOrderDraft(draft)}
+  renderCatalogList();
+}
+
 // Present an existing admin section as a focused screen when opened from Home.
 const requestedTab=new URLSearchParams(window.location.search).get('tab');
 const focusedPages={
@@ -168,6 +264,10 @@ const focusedPages={
   settings:{
     title:"Settings",
     subtitle:"Update restaurant details and tax preferences"
+  },
+  catalog:{
+    title:"Manage Products & Deals",
+    subtitle:"Add, edit or remove products, deal details, prices and photos"
   }
 };
 if(focusedPages[requestedTab]){

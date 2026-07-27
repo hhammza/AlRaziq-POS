@@ -38,7 +38,14 @@ function setCategory(c){
 }
 function renderProducts(){
  const q=document.getElementById("search").value.trim().toLowerCase();
- const list=PRODUCTS.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&(!q||p.name.toLowerCase().includes(q)||(p.description||"").toLowerCase().includes(q)));
+ const list=PRODUCTS
+   .filter(p=>(activeCategory==="All"||p.category===activeCategory)&&(!q||p.name.toLowerCase().includes(q)||(p.description||"").toLowerCase().includes(q)))
+   // Custom products used to be appended after the full built-in menu, making
+   // them appear missing in All Products. Keep newest user-added items visible.
+   .sort((a,b)=>{
+     const addedOrder=p=>Number(p.createdAt)||(String(p.id).startsWith("custom-")?1:0);
+     return addedOrder(b)-addedOrder(a);
+   });
  document.getElementById("productGrid").innerHTML=list.length?list.map(p=>{
    const price=p.sizes?("From "+money(Math.min(...Object.values(p.sizes)))):money(p.price);
    const rem=remainingStock(p.id);

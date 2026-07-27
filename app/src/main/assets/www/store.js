@@ -12,6 +12,24 @@ function getSettings(){
 }
 function setSettings(s){localStorage.setItem('ar_settings', JSON.stringify(s))}
 
+// The bundled menu is the first-run catalog. User changes persist locally.
+function getCatalog(){
+  try {
+    const saved=JSON.parse(localStorage.getItem('ar_catalog')||'null');
+    if(Array.isArray(saved)) return saved;
+  } catch(error){ console.error('Could not read catalog',error); }
+  return PRODUCTS.map(p=>JSON.parse(JSON.stringify(p)));
+}
+function setCatalog(items){
+  localStorage.setItem('ar_catalog',JSON.stringify(items));
+  PRODUCTS.splice(0,PRODUCTS.length,...items);
+}
+function loadCatalog(){
+  const items=getCatalog();
+  PRODUCTS.splice(0,PRODUCTS.length,...items);
+  return PRODUCTS;
+}
+
 // Keep an unfinished order across a WebView/app restart.
 function getOrderDraft(){return JSON.parse(localStorage.getItem('ar_order_draft')||'null')}
 function setOrderDraft(draft){localStorage.setItem('ar_order_draft', JSON.stringify(draft))}

@@ -20,6 +20,7 @@
     <button class="tab active" data-tab="stock" onclick="showTab('stock')">Today's Stock</button>
     <button class="tab" data-tab="report" onclick="showTab('report')">Daily Report</button>
     <button class="tab" data-tab="settings" onclick="showTab('settings')">Settings</button>
+    <button class="tab" data-tab="catalog" onclick="showTab('catalog')">Products &amp; Deals</button>
   </div>
 
   <div id="panel-stock" class="tab-panel active">
@@ -47,6 +48,33 @@
     <div class="form-group"><label>Tax / GST %</label><input id="setGst" type="number"></div>
     <button class="btn" onclick="saveSettingsForm()">Save Settings</button>
   </div>
+  <div id="panel-catalog" class="tab-panel">
+    <div class="catalog-toolbar">
+      <input id="catalogSearch" class="search-admin" placeholder="Search products or deals..." oninput="renderCatalogList()">
+      <button class="btn" onclick="openProductEditor()">+ Add New</button>
+    </div>
+    <p class="catalog-help">Manage every menu item here. For pizzas and other sized products, edit each size and price separately.</p>
+    <div id="catalogList" class="catalog-list"></div>
+  </div>
+</div>
+
+<div id="productEditorModal" class="modal">
+  <div class="modal-box catalog-editor">
+    <button class="close" onclick="closeProductEditor()">&times;</button>
+    <h3 id="productEditorTitle">Add Product</h3>
+    <form id="productForm" onsubmit="saveProduct(event)">
+      <input id="editProductId" type="hidden">
+      <div class="form-group"><label>Type</label><select id="editType" onchange="handleTypeChange()"><option value="product">Product</option><option value="deal">Deal</option></select></div>
+      <div class="form-group"><label>Product / Deal Name *</label><input id="editName" required maxlength="80"></div>
+      <div class="form-group"><label>Category *</label><input id="editCategory" list="categoryChoices" required maxlength="50"><datalist id="categoryChoices"></datalist></div>
+      <div class="form-group"><label>Description *</label><textarea id="editDescription" required maxlength="500" rows="4" placeholder="Ingredients, deal contents or product details"></textarea></div>
+      <div id="singlePriceGroup" class="form-group"><label>Price (Rs.) *</label><input id="editPrice" type="number" min="0" step="1"></div>
+      <div id="sizesGroup" class="form-group" hidden><label>Sizes and prices *</label><div id="sizeRows"></div><button class="small-action" type="button" onclick="addSizeRow()">+ Add Size</button></div>
+      <label class="check-row"><input id="editHasSizes" type="checkbox" onchange="toggleSizePricing()"> This product has multiple sizes</label>
+      <div class="form-group"><label>Product Photo *</label><input id="editPhoto" type="file" accept="image/*" onchange="previewProductPhoto(this)"><div class="photo-preview"><img id="editPhotoPreview" alt="Selected product photo"><span id="photoPlaceholder">Choose a photo from the device</span></div></div>
+      <div class="editor-actions"><button class="btn secondary-btn" type="button" onclick="closeProductEditor()">Cancel</button><button class="btn" type="submit">Save</button></div>
+    </form>
+  </div>
 </div>
 
 <div id="dailyReportModal" class="modal">
@@ -64,7 +92,9 @@
 <div id="printArea"></div>
 
 <script src="data.js"></script>
+<script src="deals.js"></script>
 <script src="store.js"></script>
+<script>loadCatalog()</script>
 <script src="admin.js"></script>
 </body>
 </html>

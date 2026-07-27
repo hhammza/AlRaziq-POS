@@ -123,6 +123,17 @@ button,input,select{font:inherit}
 .btn{border:0;border-radius:10px;padding:12px 18px;background:#111;color:var(--yellow);font-weight:800;cursor:pointer}
 .btn.danger{background:var(--danger);color:#fff}
 .search-admin{width:100%;background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.catalog-toolbar{display:flex;gap:10px;align-items:stretch}.catalog-toolbar .search-admin{margin:0;flex:1}.catalog-toolbar .btn{white-space:nowrap}
+.catalog-help{color:#777;font-size:12px;margin:10px 0 14px}.catalog-list{display:grid;gap:9px}
+.catalog-row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;padding:10px;border-radius:13px;box-shadow:0 2px 8px #0000000a}
+.catalog-row>img{width:76px;height:65px;object-fit:cover;border-radius:9px;background:#eee}.catalog-copy{display:flex;flex-direction:column;min-width:0}
+.catalog-copy strong{font-size:14px}.catalog-copy span{font-size:10px;color:#777;margin:2px 0}.catalog-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#555}.catalog-copy b{font-size:11px;margin-top:4px}
+.catalog-actions{display:flex;gap:6px}.catalog-actions button,.small-action{border:0;border-radius:8px;padding:8px 11px;background:#eee;font-weight:800;cursor:pointer}.catalog-actions .delete-product{background:#ffe3e3;color:#a40000}
+.catalog-editor{width:min(560px,100%)}.form-group textarea,.form-group select{width:100%;border:1px solid #ddd;border-radius:9px;padding:10px;font:inherit;resize:vertical}
+.check-row{display:flex;gap:8px;align-items:center;margin:-3px 0 14px;font-size:13px;font-weight:700}.size-row{display:grid;grid-template-columns:1fr 110px 36px;gap:7px;margin-bottom:7px}
+.size-row input{width:100%;border:1px solid #ddd;border-radius:8px;padding:9px}.size-row button{border:0;border-radius:8px;background:#ffe3e3;color:#a40000;font-size:20px}
+.photo-preview{margin-top:8px;height:150px;border:1px dashed #bbb;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#888;font-size:12px;overflow:hidden}.photo-preview img{width:100%;height:100%;object-fit:contain}
+.editor-actions{display:flex;justify-content:flex-end;gap:9px}.secondary-btn{background:#eee;color:#111}
 
 @media(max-width:1080px){
  .app{grid-template-columns:190px minmax(0,1fr) 330px}
@@ -162,6 +173,7 @@ button,input,select{font:inherit}
  .deal-card .deal-details{display:block;min-height:0;margin-bottom:3px;font-size:9px;line-height:1.3}
  .price{font-size:12px;margin-top:6px}.add{font-size:10px;padding:7px 3px}.stock-badge{font-size:9px}
  .mobile-cart-btn{right:8px;bottom:72px;padding:11px 13px;font-size:12px} .home-link{margin-bottom:72px}
+ .catalog-toolbar{flex-direction:column}.catalog-row{grid-template-columns:58px minmax(0,1fr)}.catalog-row>img{width:58px;height:58px}.catalog-actions{grid-column:1/-1;justify-content:flex-end}.catalog-actions button{flex:1}
 }
 @media print{
  body *{visibility:hidden!important}
