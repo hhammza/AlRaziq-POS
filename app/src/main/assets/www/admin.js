@@ -18,8 +18,8 @@ function renderStockList(){
     return `<div class="stock-row">
       <div><div class="name">${p.emoji||''} ${escapeHtml(p.name)}</div><div class="cat">${escapeHtml(p.category)}</div></div>
       <div class="stock-ctrl">
-        <button onclick="bumpStock('${p.id}',-1)">−</button>
-        <input type="number" min="0" id="stk-${p.id}" value="${val}" placeholder="∞" onchange="setStockValue('${p.id}',this.value)">
+        <button onclick="bumpStock('${p.id}',-1)">âˆ’</button>
+        <input type="number" min="0" id="stk-${p.id}" value="${val}" placeholder="âˆž" onchange="setStockValue('${p.id}',this.value)">
         <button onclick="bumpStock('${p.id}',1)">+</button>
       </div>
     </div>`;
@@ -78,19 +78,20 @@ function buildDailyReportText(){
   let total=0;
   const body=rows.length ? rows.map(r=>{
     total+=r.revenue;
-    return `${r.name} x${r.qty}   ${money(r.revenue)}`;
+    const lines=r.name.replace(/:\s*/, ":\n").replace(/,\s*/g, "\n");
+    return `${lines} x${r.qty}   ${money(r.revenue)}`;
   }).join('\n') : 'No sales';
   return [
     st.name,
     'Daily Sales Report',
-    '--------------------------------',
+    '------------------------',
     `Date: ${now.toLocaleDateString()}`,
     `Printed: ${now.toLocaleTimeString()}`,
-    '--------------------------------',
+    '------------------------',
     body,
-    '--------------------------------',
+    '------------------------',
     `TOTAL   ${money(total)}`,
-    '--------------------------------'
+    '------------------------'
   ].join('\n');
 }
 let currentDailyReport=null;

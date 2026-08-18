@@ -78,7 +78,7 @@ class MainActivity : AppCompatActivity() {
             loadUrl("file:///android_asset/www/index.html")
         }
         setContentView(webView)
-        // Defer until the decor view is attached to the window — calling
+        // Defer until the decor view is attached to the window â€” calling
         // getInsetsController() before attachment throws on some OEM ROMs
         // (observed on Oplus/ColorOS) instead of returning null.
         window.decorView.post { hideSystemBars() }
@@ -208,7 +208,7 @@ private class SunmiReceiptPrinter(
                 val receipt = JSONObject(receiptJson)
                 printerService.enterPrinterBuffer(true)
                 printerService.printerInit(null)
-                printerService.setFontSize(36f, null)
+                printerService.setFontSize(30f, null)
                 printerService.sendRAWData(byteArrayOf(0x1B, 0x45, 0x01), null)
                 printerService.setAlignment(1, null)
                 printerService.printText(receiptText(receipt), null)
@@ -240,7 +240,7 @@ private class SunmiReceiptPrinter(
                 val printerService = service ?: throw IllegalStateException("SUNMI printer service is not connected.")
                 printerService.enterPrinterBuffer(true)
                 printerService.printerInit(null)
-                printerService.setFontSize(36f, null)
+                printerService.setFontSize(30f, null)
                 printerService.sendRAWData(byteArrayOf(0x1B, 0x45, 0x01), null)
                 printerService.setAlignment(0, null)
                 printerService.printText(text, null)
@@ -274,7 +274,7 @@ private fun completionCallback() = object : InnerResultCallback() {
 
     private fun receiptText(receipt: JSONObject): String = buildString {
         fun line(value: String = "") = append(value).append('\n')
-        fun divider() = line("--------------------------------")
+        fun divider() = line("------------------------")
         fun money(value: Double) = "Rs. ${"%.0f".format(value)}"
         fun twoColumns(left: String, right: String): String {
             val width = 21
@@ -295,7 +295,7 @@ private fun completionCallback() = object : InnerResultCallback() {
         for (index in 0 until items.length()) {
             val item = items.getJSONObject(index)
             line(item.optString("name"))
-            item.optString("details").takeIf { it.isNotBlank() }?.let(::line)
+            item.optString("details").takeIf { it.isNotBlank() }?.split(",")?.forEach { line(it.trim()) }
             line(twoColumns(
                 "${item.optInt("qty")} x ${money(item.optDouble("price"))}",
                 money(item.optDouble("total"))
