@@ -92,6 +92,9 @@
     <div class="bill">
       <div class="field-row">
         <select id="payment" class="field" onchange="saveOrderDraft()"><option>Cash</option><option>Card</option><option>JazzCash</option><option>EasyPaisa</option></select>
+        <input id="customerContact" class="field" type="tel" inputmode="tel" maxlength="30" placeholder="Customer" oninput="saveOrderDraft()">
+      </div>
+      <div class="field-row">
         <label class="delivery-option"><input id="delivery" type="checkbox" onchange="saveOrderDraft();renderCart()"> Delivery (+ Rs. 50)</label>
       </div>
       <div class="field-row">
@@ -115,7 +118,6 @@
 
 <div id="receiptModal" class="modal">
   <div class="modal-box">
-    <button class="close" onclick="closeReceipt()">✕</button>
     <h3>Bill Generated</h3>
     <div id="receiptPreview" class="receipt-preview"></div>
     <div class="receipt-actions">

@@ -91,7 +91,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (!::webView.isInitialized) return
+        webView.evaluateJavascript(
+            "(window.handleAndroidBack ? window.handleAndroidBack() : 'unhandled')"
+        ) { result ->
+            // Admin pages without the POS back handler can still use WebView
+            // history. The POS itself never closes from the device Back button.
+            if (result == "\"unhandled\"" && webView.canGoBack()) webView.goBack()
+        }
     }
 
     private fun hideSystemBars() {
@@ -287,9 +294,12 @@ private fun completionCallback() = object : InnerResultCallback() {
         receipt.optString("phone").takeIf { it.isNotBlank() }?.let(::line)
         divider()
         line("Bill: ${receipt.optString("orderNumber")}")
-        line("Date: ${receipt.optString("date")}")
+        val printedDate = receipt.optString("date")
+            .replace(Regex("(\\d{1,2}:\\d{2}):\\d{2}"), "$1")
+        line("Date: $printedDate")
         line("Type: ${receipt.optString("orderType")}")
         line("Payment: ${receipt.optString("payment")}")
+        receipt.optString("customerContact").takeIf { it.isNotBlank() }?.let { line("Customer: $it") }
         divider()
         val items: JSONArray = receipt.optJSONArray("items") ?: JSONArray()
         for (index in 0 until items.length()) {

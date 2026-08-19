@@ -119,6 +119,31 @@ function renderHomeSummary(){
  document.getElementById("homeTodayTotal").textContent="Current total: "+money(total)+" · View daily report";
 }
 function enterPos(){document.getElementById("homeScreen").classList.add("hidden")}
+function returnToOrderingSystem(){
+ enterPos();
+ toggleCart(false);
+ document.getElementById("search").value="";
+ setCategory("All");
+}
+function handleAndroidBack(){
+ const receiptModal=document.getElementById("receiptModal");
+ if(receiptModal.classList.contains("show")){
+  // Before printing, returning to the menu keeps the editable order. After a
+  // print request, the bill remains pending and is available through Retry Print.
+  if(!printWasRequested){currentReceipt=null;setDoneEnabled(false)}
+  receiptModal.classList.remove("show");
+  return "handled";
+ }
+ const sizeModal=document.getElementById("sizeModal");
+ if(sizeModal.classList.contains("show")){closeSizeModal();return "handled"}
+ if(!document.getElementById("homeScreen").classList.contains("hidden")) return "handled";
+ if(document.getElementById("cartPanel").classList.contains("open")){
+  toggleCart(false);
+  return "handled";
+ }
+ openHomeScreen();
+ return "handled";
+}
 function openHomeScreen(){
  toggleCart(false);
  renderHomeSummary();
@@ -131,12 +156,13 @@ function clearOrder(){
  document.getElementById("tax").value=0;
  document.getElementById("discount").value=0;
  document.getElementById("delivery").checked=false;
+ document.getElementById("customerContact").value="";
  clearOrderDraft();renderCart();renderProducts();
  toast("Order cleared");
 }function buildReceiptData(){
  const c=calc(), now=new Date(), st=getSettings();
  return {restaurantName:st.name,address:st.address,phone:st.phone,orderNumber,date:now.toLocaleString(),
-  orderType:c.deliveryFee?"Delivery":"Dine In",payment:document.getElementById("payment").value,
+  orderType:c.deliveryFee?"Delivery":"Dine In",payment:document.getElementById("payment").value,customerContact:document.getElementById("customerContact").value.trim(),
   subtotal:c.subtotal,tax:c.tax,taxRate:c.taxRate,discount:c.discount,delivery:c.deliveryFee,total:c.total,
   items:cart.map(i=>({pid:i.pid,name:i.name,details:i.details||"",qty:i.qty,price:i.price,total:i.qty*i.price}))};
 }function buildReceiptHtml(r){
@@ -144,7 +170,7 @@ function clearOrder(){
  return `<h2>${escapeHtml(r.restaurantName)}</h2>
   ${r.address?`<div class="center">${escapeHtml(r.address)}</div>`:''}${r.phone?`<div class="center">${escapeHtml(r.phone)}</div>`:''}
   <div class="dash"></div><div>Bill: ${escapeHtml(r.orderNumber)}</div><div>Date: ${escapeHtml(r.date)}</div>
-  <div>Type: ${escapeHtml(r.orderType)}</div><div>Payment: ${escapeHtml(r.payment)}</div><div class="dash"></div>
+  <div>Type: ${escapeHtml(r.orderType)}</div><div>Payment: ${escapeHtml(r.payment)}</div>${r.customerContact?`<div>Customer: ${escapeHtml(r.customerContact)}</div>`:''}<div class="dash"></div>
   <table>${rows}</table><div class="dash"></div><table>
    <tr><td>Subtotal</td><td>${money(r.subtotal)}</td></tr><tr><td>Tax (${r.taxRate}%)</td><td>${money(r.tax)}</td></tr>
    <tr><td>Discount</td><td>-${money(r.discount)}</td></tr>${r.delivery?`<tr><td>Delivery</td><td>${money(r.delivery)}</td></tr>`:''}<tr style="font-size:14px;font-weight:bold"><td>TOTAL</td><td>${money(r.total)}</td></tr>
@@ -161,16 +187,11 @@ function clearOrder(){
 }function doneReceipt(){
  if(!printWasRequested){toast("Press Print Bill before completing this receipt.");return}
  releasePrinter();
- if(currentReceipt){
-  completePrintedBill();
+ if(currentReceipt&&completePrintedBill()){
+  document.getElementById("receiptModal").classList.remove("show");
+  returnToOrderingSystem();
   toast("Receipt completed.");
  }
- document.getElementById("receiptModal").classList.remove("show");
-}// The close control only hides the preview. It does not alter the order,
-// pending receipt, inventory, sales, or printer state.
-function closeReceipt(){
- document.getElementById("receiptModal").classList.remove("show");
- if(!printWasRequested){currentReceipt=null; setDoneEnabled(false)}
 }
 function setDoneEnabled(enabled){document.getElementById("doneBtn").disabled=!enabled}
 function releasePrinter(){
@@ -191,21 +212,22 @@ function openPendingBill(){
 }function cancelPendingBill(){
  if(!currentReceipt || !confirm("Cancel this unprinted bill? No stock or sales will be changed."))return;
  clearPendingBill(); currentReceipt=null; cart=[]; orderNumber=makeOrderNo();
- document.getElementById("tax").value=0; document.getElementById("discount").value=0; document.getElementById("delivery").checked=false;
+ document.getElementById("tax").value=0; document.getElementById("discount").value=0; document.getElementById("delivery").checked=false; document.getElementById("customerContact").value="";
  releasePrinter(); clearOrderDraft(); updatePendingBillNotice(); document.getElementById("receiptModal").classList.remove("show"); renderCart(); renderProducts();
  toast("Unprinted bill cancelled");
 }
 function updatePendingBillNotice(){document.getElementById("pendingBillNotice").hidden=!getPendingBill()}
 function saveOrderDraft(){
  setOrderDraft({cart,orderNumber,tax:document.getElementById("tax").value,discount:document.getElementById("discount").value,
-  payment:document.getElementById("payment").value,delivery:document.getElementById("delivery").checked});
+  payment:document.getElementById("payment").value,delivery:document.getElementById("delivery").checked,customerContact:document.getElementById("customerContact").value});
 }function completePrintedBill(){
  if(!currentReceipt || !finalizePrintedReceipt(currentReceipt)){
-  setPrintStatus("Stock changed before this bill printed. Review stock, then retry.","error");return;
+  setPrintStatus("Stock changed before this bill printed. Review stock, then retry.","error");return false;
  }
  clearPendingBill(); currentReceipt=null; printWasRequested=false; setDoneEnabled(false); cart=[]; orderNumber=makeOrderNo();
- document.getElementById("tax").value=0; document.getElementById("discount").value=0; document.getElementById("delivery").checked=false;
+ document.getElementById("tax").value=0; document.getElementById("discount").value=0; document.getElementById("delivery").checked=false; document.getElementById("customerContact").value="";
  clearOrderDraft(); updatePendingBillNotice(); renderCart(); renderProducts();
+ return true;
 }function setPrintStatus(message,kind){
  const el=document.getElementById("printStatus"),btn=document.getElementById("printBtn");
  el.textContent=message;el.className="print-status "+(kind||"");
@@ -232,7 +254,7 @@ const draft=getOrderDraft();
 if(draft){
  cart=Array.isArray(draft.cart)?draft.cart:[]; orderNumber=draft.orderNumber||orderNumber;
  document.getElementById("tax").value=draft.tax||0; document.getElementById("discount").value=draft.discount||0;
- document.getElementById("payment").value=draft.payment||"Cash"; document.getElementById("delivery").checked=!!draft.delivery;
+ document.getElementById("payment").value=draft.payment||"Cash"; document.getElementById("delivery").checked=!!draft.delivery; document.getElementById("customerContact").value=draft.customerContact||"";
 }
 currentReceipt=getPendingBill();
 renderHomeSummary();
